@@ -144,3 +144,20 @@ export const formaterMontant = (montant) =>
   Math.round(Number(montant) || 0).toLocaleString('fr-FR');
 
 export const formaterPrix = (montant) => `${formaterMontant(montant)} FCFA`;
+
+/**
+ * Un prix d'affichage dans une autre devise : « 22,50 € », « 25 $ ».
+ *
+ * Les décimales ne s'écrivent que si elles existent — un prix rond ne gagne
+ * rien à traîner « ,00 ». L'espace avant le symbole est insécable, pour que
+ * « 125 000 ₦ » ne se brise pas en fin de ligne.
+ */
+export const formaterDevise = ({ prix, devise, symbole }) => {
+  const montant = Number(prix) || 0;
+  const entier = Number.isInteger(montant);
+  const nombre = montant.toLocaleString('fr-FR', {
+    minimumFractionDigits: entier ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `${nombre}\u00A0${symbole || devise}`;
+};

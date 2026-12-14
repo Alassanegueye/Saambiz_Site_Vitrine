@@ -984,6 +984,34 @@ a.bq-cle:hover { background: var(--bq-papier-fonce); }
 }
 .bq-prix--grand .bq-prix__barre { font-size: 17px; }
 
+/* Prix dans d'autres devises : des pastilles sous le prix en francs, assez
+   discrètes pour qu'on voie d'abord le prix qui sera encaissé. */
+.bq-devises { margin: 10px 0 0; }
+.bq-devises__liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bq-devises__prix {
+  padding: 5px 10px;
+  border: 1px solid var(--bq-ligne);
+  border-radius: 9px;
+  background: var(--bq-papier-fonce);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bq-encre);
+  white-space: nowrap;
+}
+.bq-devises__note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--bq-encre-pale);
+}
+
 /* ═══════════════════════════════════════════════════════════════
    AVANTAGES, À PROPOS, AVIS
    ═══════════════════════════════════════════════════════════════ */

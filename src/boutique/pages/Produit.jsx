@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Minus, Plus, MessageCircle, ShieldCheck, Truck, Banknote, ChevronRight } from 'lucide-react';
 import { chargerProduit, formaterPrix } from '../api';
-import { ImageProduit, Prix, GrilleProduits, TitreSection, EtatVide } from '../composants';
+import { ImageProduit, Prix, PrixDevises, GrilleProduits, TitreSection, EtatVide } from '../composants';
 import { usePanier } from '../panierContexte';
 import { finDePromo, lienTelephone, lienWhatsapp } from '../outils';
 import ChoixOptions from '../ChoixOptions';
@@ -186,6 +186,7 @@ function FicheProduit({ boutique, produitId }) {
           <h1 className="bq-fiche__titre">{produit.nom}</h1>
 
           <Prix produit={produit} grand />
+          <PrixDevises produit={produit} />
           {produit.prixBarre != null && finDePromo(produit.finPromo) && (
             <p className="bq-fiche__fin">
               {finDePromo(produit.finPromo) === 'Dernier jour'

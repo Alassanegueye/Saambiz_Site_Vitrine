@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Star, ImageOff, Plus, Minus, ShoppingBag, ChevronRight, Globe, Ghost } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { formaterPrix, formaterMontant } from './api';
+import { formaterPrix, formaterMontant, formaterDevise } from './api';
 import { usePanier } from './panierContexte';
 import { aDesOptions, finDePromo, formaterNote, lienSortant } from './outils';
 // lucide ne fournit plus d'icônes de marque : voir icones.jsx.
@@ -88,6 +88,38 @@ export function Prix({ produit, grand = false }) {
         </>
       )}
     </p>
+  );
+}
+
+/* ── Prix dans d'autres devises ───────────────────────────────────── */
+/* Le vendeur peut annoncer son produit en euros ou en dollars à côté de son
+   prix en francs, pour ses clients à l'étranger. Deux choses à ne pas
+   laisser croire, d'où la mention sous les montants : ils sont saisis par le
+   vendeur et non convertis depuis un taux du jour, et c'est le prix en
+   francs qui est encaissé. Quelqu'un qui lit « 22,50 € » et se voit
+   prélever des francs doit l'avoir su avant de commander.
+
+   Mêmes montants et même ordre que dans l'application : les deux lisent le
+   champ `prixDevises` du serveur, sans rien recalculer. */
+export function PrixDevises({ produit }) {
+  const liste = (produit.prixDevises || []).filter((d) => Number(d.prix) > 0);
+  if (liste.length === 0) return null;
+
+  return (
+    <div className="bq-devises">
+      <ul className="bq-devises__liste">
+        {liste.map((d) => (
+          <li key={d.devise} className="bq-devises__prix">
+            <span className="sr-only">Soit </span>
+            {formaterDevise(d)}
+            <span className="sr-only"> ({d.nom || d.devise})</span>
+          </li>
+        ))}
+      </ul>
+      <p className="bq-devises__note">
+        Prix indicatifs donnés par le vendeur. Le paiement se fait en francs CFA.
+      </p>
+    </div>
   );
 }
 
