@@ -10,8 +10,9 @@ import { texteLigne } from '../options';
  * Le passage en caisse.
  *
  * Le formulaire le plus court possible : nom, téléphone, et l'adresse
- * seulement si le client se fait livrer. Pas de mot de passe, pas d'email
- * obligatoire, pas de confirmation par code. Chaque champ ajouté ici est une
+ * seulement si le client se fait livrer. Pas de mot de passe, pas d'email,
+ * pas de confirmation par code. Le client suit ensuite sa commande sur
+ * saambiz.com avec son numéro de commande. Chaque champ ajouté ici est une
  * commande perdue — et le client vient d'un lien WhatsApp, il n'a jamais
  * entendu parler de SaamBiz.
  *
@@ -42,7 +43,6 @@ export default function Commande({ boutique }) {
     prenom: memorise.prenom || '',
     nom: memorise.nom || '',
     telephone: memorise.telephone || '',
-    email: memorise.email || '',
     adresseLivraison: memorise.adresseLivraison || '',
     note: '',
     modeLivraison: 'livraison',
@@ -81,16 +81,6 @@ export default function Commande({ boutique }) {
     if (form.telephone.replace(/\D/g, '').length < 9) {
       return setErreur('Indiquez un numéro de téléphone valide, par exemple 77 123 45 67.');
     }
-    // L'email n'est plus facultatif : c'est là que part le lien de suivi,
-    // le seul moyen qu'a un client sans compte de revenir voir sa commande
-    // et de recevoir chaque changement d'étape.
-    const email = form.email.trim();
-    if (!email) {
-      return setErreur('Indiquez votre adresse email : c’est là que vous recevrez le lien de suivi de votre commande.');
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      return setErreur('Cette adresse email ne semble pas valide. Exemple : nom@exemple.com');
-    }
     if (form.modeLivraison === 'livraison' && !form.adresseLivraison.trim()) {
       return setErreur('Indiquez où livrer votre commande.');
     }
@@ -110,7 +100,6 @@ export default function Commande({ boutique }) {
           nom: form.nom.trim(),
           prenom: form.prenom.trim(),
           telephone: form.telephone.trim(),
-          email,
         },
         items: versItems(),
         modeLivraison: form.modeLivraison,
@@ -127,7 +116,6 @@ export default function Commande({ boutique }) {
           prenom: form.prenom.trim(),
           nom: form.nom.trim(),
           telephone: resultat.telephone,
-          email: form.email.trim(),
           adresseLivraison: form.adresseLivraison.trim(),
         }));
       } catch { /* stockage indisponible — sans conséquence */ }
@@ -183,23 +171,7 @@ export default function Commande({ boutique }) {
                   autoComplete="tel"
                   required
                 />
-                <small>Le vendeur vous appellera sur ce numéro.</small>
-              </label>
-
-              <label className="bq-label">
-                Email
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={changer('email')}
-                  placeholder="nom@exemple.com"
-                  autoComplete="email"
-                  required
-                />
-                <small>
-                  Vous y recevrez le lien pour suivre votre commande, et un
-                  message à chaque étape.
-                </small>
+                <small>Le vendeur vous appellera sur ce numéro pour confirmer et livrer.</small>
               </label>
             </fieldset>
 

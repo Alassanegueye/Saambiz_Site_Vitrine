@@ -21,10 +21,12 @@ const BASE = `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')}/s
  * brodé" (reste 2) » derrière un « une erreur est survenue » inutile.
  */
 export class ErreurApi extends Error {
-  constructor(message, statut) {
+  constructor(message, statut, code = null) {
     super(message);
     this.name = 'ErreurApi';
     this.statut = statut;
+    // Code applicatif stable (`TELEPHONE_REQUIS`…), quand l'API en donne un.
+    this.code = code;
   }
 }
 
@@ -51,7 +53,8 @@ async function appeler(chemin, options = {}) {
   if (!reponse.ok || (corps && corps.success === false)) {
     throw new ErreurApi(
       (corps && corps.message) || 'Une erreur est survenue.',
-      reponse.status
+      reponse.status,
+      (corps && corps.code) || null
     );
   }
 
@@ -59,33 +62,9 @@ async function appeler(chemin, options = {}) {
   return corps ? corps.data : null;
 }
 
-const CLE_APERCU = 'saambiz.apercu';
-
-/**
- * Le vendeur qui ouvre son propre site depuis l'application arrive avec
- * `?apercu` : ses passages ne doivent compter ni comme des visites ni comme
- * des vues de produits. Le paramètre disparaît dès la première navigation
- * interne, d'où sa mémoire dans l'onglet (sessionStorage) : un client, dans
- * son propre onglet, ne l'a jamais.
- */
-export function modeApercu() {
-  try {
-    if (new URLSearchParams(window.location.search).has('apercu')) {
-      window.sessionStorage.setItem(CLE_APERCU, '1');
-      return true;
-    }
-    return window.sessionStorage.getItem(CLE_APERCU) === '1';
-  } catch {
-    // Stockage refusé (navigation privée stricte) : on compte, faute de mieux.
-    return false;
-  }
-}
-
-const suffixeApercu = () => (modeApercu() ? '?apercu=1' : '');
-
 /** Page d'accueil : boutique, thème, catégories, produits et avis. */
 export const chargerBoutique = (slug) =>
-  appeler(`/vitrine/${encodeURIComponent(slug)}${suffixeApercu()}`);
+  appeler(`/vitrine/${encodeURIComponent(slug)}`);
 
 /** Catalogue paginé, filtré, trié. */
 export const chargerProduits = (slug, params = {}) => {
@@ -97,9 +76,7 @@ export const chargerProduits = (slug, params = {}) => {
 
 /** Fiche d'un produit + produits similaires de la même boutique. */
 export const chargerProduit = (slug, produitId) =>
-  appeler(
-    `/vitrine/${encodeURIComponent(slug)}/produits/${encodeURIComponent(produitId)}${suffixeApercu()}`
-  );
+  appeler(`/vitrine/${encodeURIComponent(slug)}/produits/${encodeURIComponent(produitId)}`);
 
 /** Passage en caisse — aucun compte requis. */
 export const envoyerCommande = (slug, corps) =>
@@ -115,29 +92,36 @@ export const envoyerMessage = (slug, corps) =>
     body: JSON.stringify(corps),
   });
 
+/**
+ * Suivi sur saambiz.com : le numéro de commande ET le téléphone donné en
+ * commandant. Un autre téléphone : 403 « ne correspond pas ».
+ */
+export const suivreParNumero = (numero, telephone) => appeler(
+  `/vitrine/suivi/${encodeURIComponent(numero)}?telephone=${encodeURIComponent(telephone || '')}`
+);
+
+/**
+ * Adresse, téléphone de livraison ou note — tant que la boutique n'a pas
+ * accepté la commande. `telephoneClient` : celui donné en commandant.
+ */
+export const modifierCommandeSuivie = (numero, telephoneClient, changements) =>
+  appeler(`/vitrine/suivi/${encodeURIComponent(numero)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ...changements, telephoneClient }),
+  });
+
+/** Annulation par le client — avant la préparation. */
+export const annulerCommandeSuivie = (numero, telephoneClient, motif) =>
+  appeler(`/vitrine/suivi/${encodeURIComponent(numero)}/annuler`, {
+    method: 'POST',
+    body: JSON.stringify({ motif, telephoneClient }),
+  });
+
 /** Suivi d'une commande par sa référence et le numéro qui l'a passée. */
 export const suivreCommande = (reference, telephone) =>
   appeler(
     `/vitrine/commande/${encodeURIComponent(reference)}?telephone=${encodeURIComponent(telephone)}`
   );
-
-/**
- * Suivi par lien unique : le client n'a ni compte ni référence à retenir, il
- * revient par le lien reçu par email.
- *
- * Le statut compte autant que le corps ici — 410 veut dire « le lien a
- * expiré », 404 « il n'a jamais existé ». `ErreurApi` porte déjà le statut,
- * l'écran s'en sert pour dire au client ce qu'il peut faire.
- */
-export const suivreParLien = (jeton) =>
-  appeler(`/vitrine/suivi/${encodeURIComponent(jeton)}`);
-
-/** « J'ai perdu mon lien » : le serveur en renvoie un à cette adresse. */
-export const demanderLienSuivi = (email) =>
-  appeler('/vitrine/suivi/demander-lien', {
-    method: 'POST',
-    body: JSON.stringify({ email }),
-  });
 
 /** Formatage des montants — le franc CFA n'a pas de décimales. */
 export const formaterMontant = (montant) =>
